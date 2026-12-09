@@ -1,0 +1,38 @@
+# 공용 리버스 프록시 (모든 *.example.com 의 진입점)
+# 각 서비스 compose 는 docker_app-network(external) 에 붙어야 nginx 가 접근 가능
+#
+# 새 도메인 인증서 발급:
+#   docker compose run --rm certbot certonly --webroot -w /var/www/certbot -d new-service.example.com
+name: proxy
+
+services:
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    # 6시간마다 reload 해서 certbot 이 갱신한 인증서를 반영
+    command: /bin/sh -c 'while :; do sleep 6h; nginx -s reload; done & exec nginx -g "daemon off;"'
+    networks:
+      - app-network
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    # 12시간마다 renew (만료 30일 이내인 인증서만 실제로 갱신됨)
+    entrypoint: /bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done'
+
+networks:
+  app-network:
+    external: true
+    name: docker_app-network

@@ -1,0 +1,48 @@
+services:
+  gdg-checkin-app:
+    build:
+      context: ./
+    container_name: gdg-checkin-app
+    restart: unless-stopped
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    expose:
+      - "8101"
+    depends_on:
+      gdg-checkin-mysql:
+        condition: service_healthy
+    networks:
+      - gdg-checkin-network
+      - app-network
+  gdg-checkin-mysql:
+    image: mysql:8.0
+    container_name: gdg-checkin-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: gdgoc_checkin
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - gdg-checkin-mysql-data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3308:3306"
+    networks:
+      - gdg-checkin-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  gdg-checkin-network:
+    driver: bridge
+  app-network:
+    external: true
+    name: docker_app-network
+volumes:
+  gdg-checkin-mysql-data:

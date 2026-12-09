@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sql
+*.sql.gz
+*.partial
+*.log
+logs/
+backups/
+certbot/
+data/

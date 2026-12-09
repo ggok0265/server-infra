@@ -1,0 +1,56 @@
+services:
+  springboot:
+    container_name: springboot
+    restart: unless-stopped
+    build:
+      context: ./backend
+    expose:
+      - "9001"
+    command: ["java", "-jar", "app.jar", "--server.port=9001"]
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      AI_SERVICE_BASE_URL: ${AI_SERVICE_BASE_URL}
+    depends_on:
+      - db
+      - fastapi
+    networks:
+      - app-network
+
+  fastapi:
+    container_name: fastapi
+    build:
+      context: ./ai
+    expose:
+      - "8000"
+    env_file:
+      - ./ai/.env
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  db:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: skhuthon
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/conf.d:/etc/mysql/conf.d
+    networks:
+      - app-network
+
+volumes:
+  mysql-data:
+
+networks:
+  # 공용 네트워크 (nginx 는 ~/nginx/docker-compose.yml 의 proxy 프로젝트로 분리됨)
+  app-network:
+    external: true
+    name: docker_app-network

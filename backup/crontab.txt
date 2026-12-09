@@ -1,0 +1,2 @@
+# 운영 DB 백업: 매일 03:30(KST), 7일 보관
+30 3 * * * $HOME/server-infra/backup/backup-mysql.sh >> $HOME/backups/mysql/backup.log 2>&1
